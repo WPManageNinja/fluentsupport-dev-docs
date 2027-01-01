@@ -17,6 +17,10 @@ The user guide covers the setup screens: [Remote Portal](https://docs.fluentsupp
 Remote Portal replaces the standalone **Fluent Support Server** plugin. While that plugin is active, Remote Portal stays off and shows a notice. Deactivate it and connect again.
 :::
 
+::: warning
+The main site must confirm customer email addresses, both at registration and when they change. The support site finds a customer's tickets by email, so an unconfirmed address can open someone else's tickets.
+:::
+
 ## The connection user
 
 The main site acts on the support site as one WordPress user. It must be an administrator, or an agent with all three permissions:

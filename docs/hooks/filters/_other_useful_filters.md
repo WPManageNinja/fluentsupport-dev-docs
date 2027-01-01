@@ -3,6 +3,8 @@
 <div class="fs-docs-content">
 This filter hook allows you to retrieve Exportable data and modify it.
 
+Since 2.5.3, `$tickets` holds only the tickets the customer can see, and tags are not loaded. The priority in `$data` is the customer's, not the team's.
+
 **Parameters**
 
 - '$data' (array) Exportable data
@@ -337,7 +339,7 @@ add_filter('fluentsupport_allow_share_essential', function ($allowShareEssential
 `apply_filters('fluentsupport_allow_share_essential', Helper::getOption('_share_essential', 'no') == 'yes')`
 
 This filter is located in <br>
-`fluent-support/app/Services/Integrations/Maintenance.php`
+`fluent-support/app/Services/Integrations/UsageStats.php`
 </div>
 </explain-block>
 
@@ -993,5 +995,161 @@ add_filter('fluent_support/system_tools_cron_events', function ($jobs) {
 
 This filter is located in <br>
 `fluent-support/app/Modules/SystemTools/CronMonitor.php`
+</div>
+</explain-block>
+
+<explain-block title="fluent_support_strip_image_metadata">
+<hr>
+<div class="fs-docs-content">
+This filter hook allows you to decide, per file, whether Fluent Support removes hidden metadata (EXIF such as GPS location, camera and date, XMP and IPTC) from an uploaded JPEG, PNG, WebP or GIF (since 2.5.2). The image is not re-encoded. Files attached through a form plugin are not stripped. The default comes from the image metadata setting in Global Settings, which is on unless an admin turns it off.
+
+**Parameters**
+
+- '$isEnabled' (boolean) Whether to strip the metadata, from the `strip_image_metadata` business setting
+- '$filePath' (string) Full path of the stored file
+
+**Usage**
+
+```php
+add_filter('fluent_support/strip_image_metadata', function ($isEnabled, $filePath) {
+    // Keep the metadata of PNG files
+    if (strtolower(pathinfo($filePath, PATHINFO_EXTENSION)) === 'png') {
+        return false;
+    }
+    return $isEnabled;
+}, 10, 2);
+```
+
+**Reference**
+
+`apply_filters('fluent_support/strip_image_metadata', $isEnabled, $filePath)`
+
+This filter is located in <br>
+`fluent-support/app/Services/Includes/UploadService.php`
+</div>
+</explain-block>
+
+<explain-block title="fluent_support_date_time_strings">
+<hr>
+<div class="fs-docs-content">
+This filter hook allows you to change the date names and formats the admin app renders with (since 2.5.2). The Customer Portal does not use it.
+
+What it receives depends on the **Date and Time Format** setting:
+
+- **Fluent Support** (default): only `['locale' => 'en_US', 'formats' => []]`. The app uses its own English dates and formats.
+- **WordPress**: every key listed below.
+
+**Parameters**
+
+- '$strings' (array) Date strings:
+  - `locale` (string) WordPress locale. An English locale keeps the app's English dates
+  - `start_of_week` (integer) `0` (Sunday) to `6`
+  - `months`, `monthsShort`, `weekdays`, `weekdaysShort` (array) Translated names
+  - `monthsGenitive` (array) Month names used beside a day, empty when the language does not decline them
+  - `meridiem` (array) AM/PM texts
+  - `relative` (array) Relative time texts such as `past` and `mm`, empty when not translated
+  - `datepicker` (array) Date picker texts
+  - `formats` (array) `date`, `date_medium`, `date_short`, `time` and `date_time` in Day.js tokens, not PHP ones. An empty string keeps the app's own format
+
+**Usage**
+
+```php
+add_filter('fluent_support/date_time_strings', function ($strings) {
+    // Compact dates as 31/12 (Day.js tokens)
+    if (!empty($strings['formats'])) {
+        $strings['formats']['date_short'] = 'DD/MM';
+    }
+    return $strings;
+}, 10, 1);
+```
+
+**Reference**
+
+`apply_filters('fluent_support/date_time_strings', $strings)`
+
+This filter is located in <br>
+`fluent-support/app/Services/DateTime/DateStrings.php`
+</div>
+</explain-block>
+
+<explain-block title="fluent_support_ticket_import_time_limit">
+<hr>
+<div class="fs-docs-content">
+This filter hook allows you to change how many seconds one request of the Freshdesk ticket importer may spend before it pauses (since 2.5.3). The importer then continues with the same page in the next request and skips the tickets it already handled. Each request handles at least one new ticket, however low the limit. The other importers do not use this filter.
+
+**Parameters**
+
+- '$timeLimit' (integer) Seconds. Default `15`
+
+**Usage**
+
+```php
+add_filter('fluent_support/ticket_import_time_limit', function ($timeLimit) {
+    // The server stops requests after 15 seconds
+    return 8;
+}, 10, 1);
+```
+
+**Reference**
+
+`apply_filters('fluent_support/ticket_import_time_limit', 15)`
+
+This filter is located in <br>
+`fluent-support/app/Modules/TicketImport/Importers/FreshDeskTickets.php`
+</div>
+</explain-block>
+
+<explain-block title="fluent_support_usage_stats_collectors">
+<hr>
+<div class="fs-docs-content">
+This filter hook allows you to add or remove the counts in the usage report Fluent Support sends when the site shares usage data (since 2.5.1). Never return anything that identifies a person.
+
+**Parameters**
+
+- '$collectors' (array) Metric key (snake_case) => callable or plain value. The value must be an integer, float, boolean, short string or list of short strings. A callable that throws is left out of the report
+
+**Usage**
+
+```php
+add_filter('fluent_support/usage_stats_collectors', function ($collectors) {
+    // Leave the customer count out of the report
+    unset($collectors['customers']);
+    return $collectors;
+}, 10, 1);
+```
+
+**Reference**
+
+`apply_filters('fluent_support/usage_stats_collectors', $collectors)`
+
+This filter is located in <br>
+`fluent-support/app/Services/Integrations/UsageStats.php`
+</div>
+</explain-block>
+
+<explain-block title="fluent_support_direct_image_links">
+<hr>
+<div class="fs-docs-content">
+This filter hook allows you to decide whether images in messages the customer can see load straight from the web server instead of through WordPress (since 2.5.3). By default they do when Fluent Support's daily check could open a test image by its direct address.
+
+The filter only changes which address is used. Images in messages the customer can see open without a login either way, because emails show them. Images in internal notes and all attachments still open only through the access check. Images kept in remote storage do not use direct addresses.
+
+**Parameters**
+
+- '$isDirect' (boolean) `true` when the daily check could open a test image
+
+**Usage**
+
+```php
+// Always load these images through WordPress
+add_filter('fluent_support/direct_image_links', '__return_false');
+```
+
+**Reference**
+
+`apply_filters('fluent_support/direct_image_links', Helper::getOption('direct_image_links') === 'yes')`
+
+This filter is located in <br>
+`fluent-support/app/Services/Tickets/TicketImages.php`
 </div>
 </explain-block>

@@ -2,19 +2,28 @@
 <explain-block title="fluent_support_parse_smartcode_data">
 <hr>
 <div class="fs-docs-content">
-This filter hook allows you to retrieve smart code data.
+This filter hook allows you to parse smartcodes in a reply, an email subject, body or footer, or an inbox From name template. Return the parsed text.
+
+Since 2.5.3 it runs one extra time for each reply sent from the admin, to check that the parsed reply is not empty. Keep your callback free of side effects.
+
+Since 2.5.3, `$data['agent_text']` is `true` when the text is a reply an agent or workflow wrote, not an email template. The customer receives that text and agents can read it, so Fluent Support then:
+
+- fills <code v-pre>{{ticket.public_url}}</code> with the normal ticket link, not the signed one
+- leaves the customer's `note`, `hash`, `ip_address` and `last_ip_address` smartcodes empty
+
+Do the same in a callback that prints private data or a signed link.
 
 **Parameters**
 
-- '$response' (array) Response of a ticket
-- '$customer' (array) Ticket and its associate data
+- '$response' (string) The text that may contain smartcodes
+- '$data' (array) Objects the smartcodes read from. Depending on where it runs: `customer`, `agent`, `ticket`, `business`, `response` and `assigner`, plus the `agent_text` flag. Check that a key exists before using it
 
 **Usage**
 
 ```php
 add_filter('fluent_support/parse_smartcode_data', function ($response, $data) {
     // ...do something
-    return $data;
+    return $response;
 }, 10, 2);
 ```
 
@@ -22,14 +31,20 @@ add_filter('fluent_support/parse_smartcode_data', function ($response, $data) {
 
 `apply_filters('fluent_support/parse_smartcode_data', $data['content'], [
                 'customer' => $ticket->customer,
-                'agent'    => $person
+                'agent'    => $person,
+                'ticket'   => $ticket,
+                'agent_text' => true
             ])
 `
 
 
 This filter is located in <br>
 `fluent-support/app/Services/Tickets/ResponseService.php`,<br>
-`fluent-support/app/Hooks/Handlers/EmailNotificationHandler.php`
+`fluent-support/app/Http/Controllers/ResponseController.php`,<br>
+`fluent-support/app/Hooks/Handlers/EmailNotificationHandler.php`,<br>
+`fluent-support/app/Models/MailBox.php`,<br>
+`fluent-support/app/Modules/MCP/Tools/ResponseTools.php`,<br>
+`fluent-support-pro/app/Modules/ScheduledReplies/ScheduledReplyService.php`
 </div>
 </explain-block>
 

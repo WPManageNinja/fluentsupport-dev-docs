@@ -1073,7 +1073,7 @@ This table stores AI usage logs — one row per AI request made from a ticket (e
         <tr>
             <td>agent_id</td>
             <td>bigint(20) NULL</td>
-            <td></td>
+            <td>Agent ID (<code>fs_persons.id</code>). Rows written before 2.5.3 hold the WordPress user ID</td>
         </tr>
         <tr>
             <td>ticket_id</td>
