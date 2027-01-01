@@ -259,7 +259,9 @@ add_action('fluent_support/response_added_by_customer', function ($createdRespon
 
 **Reference**
 
-`do_action('fluent_support/response_added_by_customer', $createdResponse, $ticket, $customer)`
+`do_action('fluent_support/response_added_by_customer', $createdResponse, $ticket, $customer, $customer)`
+
+Since 2.5.3 the hook passes a fourth argument, `$sender`. For a customer response it is always the customer.
 
 This action is located in <br>
 `fluent-support/app/Services/Tickets/ResponseService.php` (as `'fluent_support/response_added_by_' . $sender->person_type`),<br>
@@ -487,18 +489,20 @@ This action is triggered after ticket is closed.
 
 **Parameters**
 - '$ticket' (object) Ticket data
-- '$person' (object) Person data
+- '$person' (object) Person data. For a reply sent as another agent, the agent the customer sees
+- '$sender' (object) Since 2.5.3: who really did it. The same as '$person', unless an agent [replied as another agent](/modules/reply-as-agent)
 
 **Usage**
 
 ```php
-add_action('fluent_support/ticket_closed', function ($ticket, $person) {
+add_action('fluent_support/ticket_closed', function ($ticket, $person, $sender = null) {
+     $closedBy = $sender ?: $person; // null before 2.5.3
      // ...do something
-}, 10, 2);
+}, 10, 3);
 ```
 **Reference**
 
-`do_action('fluent_support/ticket_closed', $ticket, $person)`
+`do_action('fluent_support/ticket_closed', $ticket, $person, $sender ?: $person)`
 
 This action is located in <br>
 `fluent-support/app/Services/Tickets/TicketService.php`
@@ -513,24 +517,24 @@ This action is triggered after ticket closed by any person.
 
 **Parameters**
 - '$ticket' (object) Ticket data
-- '$person' (object) Person data
+- '$person' (object) Person data. For a reply sent as another agent, the agent the customer sees
+- '$sender' (object) Since 2.5.3: who really did it. The same as '$person', unless an agent [replied as another agent](/modules/reply-as-agent)
 
 **Usage**
 
 ```php
-add_action('fluent_support/ticket_closed_by_' . $person->person_type, function($ticket, $person) {
+add_action('fluent_support/ticket_closed_by_' . $person->person_type, function($ticket, $person, $sender = null) {
    // Do your stuff here
-}, 20, 2);
+}, 20, 3);
 ```
 
 **Note:** `$person->person_type` denotes the type of person, whether it be an agent, user, etc.
 
 **Reference**
 
-`do_action('fluent_support/ticket_closed_by_' . $person->person_type, $ticket, $person)`
+`do_action('fluent_support/ticket_closed_by_' . $person->person_type, $ticket, $person, $sender ?: $person)`
 
 This action is located in <br>
-`fluent-support/app/Services/Tickets/ResponseService.php`,<br>
 `fluent-support/app/Services/Tickets/TicketService.php`
 
 </div>
@@ -603,21 +607,23 @@ This action is triggered after an agent adds a response to a ticket.
 **Parameters**
 - '$response' (object) The created response object
 - '$ticket' (object) Ticket object
-- '$person' (object) Person object who added the response
+- '$person' (object) The agent the customer sees as the author
+- '$sender' (object) Since 2.5.3: who really did it. The same as '$person', unless an agent [replied as another agent](/modules/reply-as-agent)
 
 **Usage**
 
 ```php
-add_action('fluent_support/response_added_by_agent', function ($response, $ticket, $person) {
+add_action('fluent_support/response_added_by_agent', function ($response, $ticket, $person, $sender = null) {
+     $writtenBy = $sender ?: $person; // null before 2.5.3
      // ...do something
-}, 10, 3);
+}, 10, 4);
 ```
 
 **Reference**
 
-`do_action('fluent_support/response_added_by_agent', $response, $ticket, $person)`
+`do_action('fluent_support/response_added_by_agent', $response, $ticket, $person, $sender ?: $person)`
 
-It also fires when a draft reply is published (admin Approve or the MCP `publish-draft-reply` tool). Then `$person` is the draft's author, not the approver.
+It also fires when a draft reply is published (admin Approve or the MCP `publish-draft-reply` tool). Then `$person` and `$sender` are both the draft's author, not the approver.
 
 This action is located in <br>
 `fluent-support/app/Services/Tickets/ResponseService.php`

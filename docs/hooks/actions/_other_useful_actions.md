@@ -111,20 +111,21 @@ This action is located in <br>
 <explain-block title="fluent_support_after_creating_any_response">
 <hr>
 <div class="fs-docs-content">
-This action is triggered after creating any response.
+This action is triggered after creating any response. The hook name is built from the conversation type and the person type, for example `fluent_support/response_added_by_agent`, `fluent_support/response_added_by_customer` or `fluent_support/note_added_by_agent`.
 
 **Parameters**
 - '$createdResponse' (object) Response data
 - '$ticket' (object) Ticket data
-- '$person' (object) Person data
+- '$person' (object) Person data. For a reply sent as another agent, the agent the customer sees
+- '$sender' (object) Since 2.5.3: who really did it. The same as '$person', unless an agent [replied as another agent](/modules/reply-as-agent)
 
 **Usage**
 
 ```php
 add_action('fluent_support/' . $conversationType . '_added_by_' . $person->person_type,
-function($createdResponse, $ticket, $person) {
+function($createdResponse, $ticket, $person, $sender = null) {
    // Do your stuff here
-}, 20, 3);
+}, 20, 4);
 ```
 
 **Note:** `$conversationType` is a dynamically assigned conversation type (some hooks use it as `$convoType`). Here, `$person->person_type` contain the type of person, whether it be an agent, user, etc.
@@ -133,9 +134,9 @@ function($createdResponse, $ticket, $person) {
 
 **Reference**
 
-`do_action('fluent_support/' . $convoType . '_added_by_' . $person->person_type, $createdResponse, $ticket, $person)`
+`do_action('fluent_support/' . $convoType . '_added_by_' . $person->person_type, $createdResponse, $ticket, $person, $sender ?: $person)`
 
-`do_action('fluent_support/response_added_by_' . $sender->person_type, $response, $ticket, $sender)` (draft publish)
+`do_action('fluent_support/response_added_by_' . $sender->person_type, $response, $ticket, $sender, $sender)` (draft publish)
 
 This action is located in <br>
 `fluent-support/app/Services/Tickets/ResponseService.php` (`fireResponseHooks()` and `publishDraft()`)
@@ -310,7 +311,7 @@ This action is located in <br>
 This action is triggered when an action runs.
 
 **Parameters**
-- '$action' (string) Action name
+- '$action' (object) The saved workflow action; its name is `$action->action_name`
 - '$workflow' (object) Workflow data
 - '$ticket' (object) Ticket data
 
@@ -326,10 +327,10 @@ add_action('fluent_support/run_action_' . $action->action_name, function ($actio
 
 **Reference**
 
-`do_action('fluent_support/run_action_' . $action->action_name, $action, $this->workflow, $this->ticket)`
+`do_action('fluent_support/run_action_' . $action->action_name, $action, $workflow, $ticket)`
 
 This action is located in <br>
-`fluent-support-pro/app/Services/Workflow/ActionRunner.php`
+`fluent-support-pro/app/Modules/Workflows/Runner.php`
 
 </div>
 </explain-block>
@@ -741,5 +742,81 @@ add_action('fluent_support/system_tools_database_repair', function () {
 
 This action is located in <br>
 `fluent-support/app/Modules/SystemTools/DatabaseHealth.php`
+</div>
+</explain-block>
+
+<explain-block title="fluent_support_email_attachment_failed">
+<hr>
+<div class="fs-docs-content">
+This action is triggered when an attachment of an incoming email cannot be downloaded or stored (since 2.5.2). The reply or ticket is still created, without that file. Fluent Support Core fires it, but only email piping in Fluent Support Pro uses that code.
+
+**Parameters**
+
+- '$error' (object) `WP_Error` with one of these codes: `email_attachment_download_failed`, `email_attachment_http_error`, `email_attachment_mime_rejected`, `email_attachment_too_large` (since 2.5.3, over the email attachment size limit), `email_attachment_empty_content` or `email_attachment_write_failed`
+- '$context' (array) `ticket_id` (integer or null; null when files go to remote storage), `filename` (string, sanitized) and `stage` (`download`, `validation` or `write`)
+
+**Usage**
+
+```php
+add_action('fluent_support/email_attachment_failed', function ($error, $context) {
+    error_log(sprintf(
+        'Attachment %s failed at %s: %s',
+        $context['filename'],
+        $context['stage'],
+        $error->get_error_message()
+    ));
+}, 10, 2);
+```
+
+**Reference**
+
+`do_action('fluent_support/email_attachment_failed', $error, $context)`
+
+This action is located in <br>
+`fluent-support/app/Services/Includes/UploadService.php`
+</div>
+</explain-block>
+
+<explain-block title="fluent_user_email_verified">
+<hr>
+<div class="fs-docs-content">
+This action is triggered when a WordPress user proves that they own their account email (since 2.5.2). The name is shared by the Fluent plugins, so it has no `fluent_support` prefix.
+
+Fluent Support fires it after a Customer Portal signup code or a confirmation link. It also listens to it: when another plugin fires it, Fluent Support marks the email as verified and links the unlinked customer records on that address. It ignores events whose `source` is `fluent-support`, and events whose email is not the account's current one.
+
+Fire it yourself only with real inbox proof, such as an emailed code or link.
+
+**Parameters**
+
+- '$data' (array)
+  - `user_id` (integer) WordPress user ID
+  - `email` (string) The proven address
+  - `source` (string) Slug of the plugin that proved it
+  - `method` (string) How it was proven. Fluent Support sends `signup_code` or `claim_link`
+
+**Usage**
+
+```php
+add_action('fluent/user_email_verified', function ($data) {
+    // Keep your own verified flag in sync
+    update_user_meta($data['user_id'], 'my_plugin_verified_email', $data['email']);
+}, 10, 1);
+
+// Tell Fluent Support that your own form verified the address
+do_action('fluent/user_email_verified', [
+    'user_id' => $userId,
+    'email'   => $email,
+    'source'  => 'my-plugin',
+    'method'  => 'signup_code'
+]);
+```
+
+**Reference**
+
+`do_action('fluent/user_email_verified', $data)`
+
+This action is located in <br>
+`fluent-support/app/Services/EmailClaimService.php`,<br>
+`fluent-support/app/Hooks/actions.php`
 </div>
 </explain-block>

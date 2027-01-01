@@ -244,3 +244,27 @@ This filter is located in <br>
 `fluent-support-pro/app/Modules/MCP/AbilitiesRegistrar.php`
 </div>
 </explain-block>
+
+<explain-block title="fluent_support_mcp_single_result_copy">
+<hr>
+<div class="fs-docs-content">
+This filter hook allows you to control whether the Fluent Support MCP server sends each tool result once (since 2.5.1). The MCP adapter puts every result in the response twice, as JSON text and as `structuredContent`, and some clients give the model both copies. By default Fluent Support removes `structuredContent` and keeps the text. Return `false` if your client needs `structuredContent`.
+
+**Parameters**
+
+- `$once` (boolean) Whether to send only the text copy. Default `true`
+
+**Usage**
+
+```php
+add_filter('fluent_support/mcp_single_result_copy', '__return_false');
+```
+
+**Reference**
+
+`apply_filters('fluent_support/mcp_single_result_copy', true)`
+
+This filter is located in <br>
+`fluent-support/app/Modules/MCP/MCPInit.php`
+</div>
+</explain-block>

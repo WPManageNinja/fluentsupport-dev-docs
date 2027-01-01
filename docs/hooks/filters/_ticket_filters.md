@@ -324,21 +324,22 @@ This filter hook allows you to retrieve custom fields data and modify it.
 
 - '$value' (string) Custom fields value
 - '$scope' (string) Specifies whether it is for admin or public use
+- '$ticket' (object) Since 2.5.1: the ticket the value belongs to, so you can check the value against its customer
 
 **Note:** `$fieldType` represents the type of custom field, whether it is a text field, number field, etc.
 
 **Usage**
 
 ```php
-add_filter('fluent_support/custom_field_render_' . $fieldType , function ($value, $scope) {
+add_filter('fluent_support/custom_field_render_' . $fieldType , function ($value, $scope, $ticket = null) {
     // ...do something
     return $value;
-}, 10, 2);
+}, 10, 3);
 ```
 
 **Reference**
 
-`apply_filters('fluent_support/custom_field_render_' . $fieldType, $value, $scope)`
+`apply_filters('fluent_support/custom_field_render_' . $fieldType, $value, $scope, $ticket)`
 
 This filter is located in <br>
 `fluent-support/app/Models/Ticket.php`
@@ -349,6 +350,8 @@ This filter is located in <br>
 <hr>
 <div class="fs-docs-content">
 This filter hook allows you to retrieve the ticket custom fields and modify them. Core returns an empty array; Fluent Support Pro fills it with the custom fields configured in the ticket form (`CustomFieldsService::getFieldLabels('admin')`). The result is used in the admin app, the ticket model, the Fluent Forms feed integration and the Pro Slack, Telegram and Discord notifications.
+
+Since 2.5.3, Fluent Support Pro also reads these definitions when an agent saves a value: for select, radio, checkbox and integration fields, a choice that is not offered is dropped. When an agent edits an existing ticket, a choice already saved on it is kept.
 
 **Parameters**
 
@@ -413,6 +416,8 @@ This filter is located in <br>
 <div class="fs-docs-content">
 This filter hook allows you to retrieve ticket and customer data and modify it.
 
+Since 2.5.3, a REST request cannot set the ticket columns the plugin fills itself, such as the ticket number or status: they are removed before this filter runs. A callback can still set them. Keys that are not ticket columns, such as `custom_fields` or your own fields, still arrive.
+
 **Parameters**
 
 - '$ticketData' (array) Ticket data
@@ -434,6 +439,37 @@ add_filter('fluent_support/create_ticket_data', function ($ticketData, $customer
 This filter is located in <br>
 `fluent-support/app/Services/Tickets/TicketService.php`
 
+</div>
+</explain-block>
+
+<explain-block title="fluent_support_agent_ticket_custom_data">
+<hr>
+<div class="fs-docs-content">
+This filter hook allows you to change or drop the custom field values an agent sends with a new ticket, before the ticket is created (since 2.5.3). Fluent Support Pro uses it to drop choices that are not in the field's list. For values a customer submits, use [`fluent_support/portal_ticket_custom_data`](#fluent_support_portal_ticket_custom_data).
+
+It runs only when the request has custom field values.
+
+**Parameters**
+
+- '$customFields' (array) Submitted values keyed by custom field slug
+- '$customer' (object) The customer the ticket is created for
+
+**Usage**
+
+```php
+add_filter('fluent_support/agent_ticket_custom_data', function ($customFields, $customer) {
+    // Don't let agents set this field by hand
+    unset($customFields['license_key']);
+    return $customFields;
+}, 20, 2);
+```
+
+**Reference**
+
+`apply_filters('fluent_support/agent_ticket_custom_data', (array) $ticketData['custom_fields'], $customer)`
+
+This filter is located in <br>
+`fluent-support/app/Http/Controllers/TicketController.php`
 </div>
 </explain-block>
 
@@ -752,7 +788,7 @@ This filter hook allows you to change the ticket sources offered by the advanced
 
 **Parameters**
 
-- '$options' (array) Source slug => label. Defaults: `web`, `email`, `agent_initiated`, `mcp`, `telegram`, `slack`, `whatsapp`, `awesome-support`, `freshdesk`, `helpscout`, `js-helpdesk`, `support-candy`, `zendesk`, `__none__`
+- '$options' (array) Source slug => label. Defaults: `web`, `email`, `agent_initiated`, `agent_logged` (since 2.5.1), `mcp`, `telegram`, `slack`, `whatsapp`, `fluent_community`, `awesome-support`, `freshdesk`, `helpscout`, `js-helpdesk`, `support-candy`, `zendesk`, `__none__`
 
 **Usage**
 
@@ -911,8 +947,11 @@ add_filter('fluent_support/custom_field_labels', function ($fields, $scope) {
 
 `apply_filters('fluent_support/custom_field_labels', [], $scope)`
 
+Since 2.5.2 the Customer Portal also uses the `public` fields to decide which submitted values it accepts.
+
 This filter is located in <br>
-`fluent-support/app/Models/Ticket.php`
+`fluent-support/app/Models/Ticket.php`,<br>
+`fluent-support/app/Modules/CustomerPortal/PortalController.php`
 </div>
 </explain-block>
 
@@ -920,6 +959,8 @@ This filter is located in <br>
 <hr>
 <div class="fs-docs-content">
 This filter hook supplies the rendered custom fields shown in the admin ticket sidebar. Fluent Support Pro answers it.
+
+Since 2.5.3, Pro also runs it to check the choices an agent sends for integration fields, so a choice missing here is not saved.
 
 **Parameters**
 
@@ -973,5 +1014,37 @@ add_filter('fluent_support/schedule_response', function ($responseData, $data, $
 
 This filter is located in <br>
 `fluent-support/app/Http/Controllers/ResponseController.php`
+</div>
+</explain-block>
+
+<explain-block title="fluent_support_portal_ticket_custom_data">
+<hr>
+<div class="fs-docs-content">
+This filter hook allows you to change or drop the custom field values a customer submits, before the ticket is created (since 2.5.1). It runs for tickets from the Customer Portal and from a Fluent Forms feed. Fluent Support Pro uses it to drop values the form did not offer this customer, such as another buyer's order.
+
+**Parameters**
+
+- '$customData' (array) Submitted values keyed by custom field slug
+- '$customer' (object) The customer the ticket is created for
+
+**Usage**
+
+```php
+add_filter('fluent_support/portal_ticket_custom_data', function ($customData, $customer) {
+    // my_customer_owns_license() is your own check
+    if (!empty($customData['license_key']) && !my_customer_owns_license($customer->email, $customData['license_key'])) {
+        unset($customData['license_key']);
+    }
+    return $customData;
+}, 10, 2);
+```
+
+**Reference**
+
+`apply_filters('fluent_support/portal_ticket_custom_data', $customData, $customer)`
+
+This filter is located in <br>
+`fluent-support/app/Modules/CustomerPortal/PortalController.php`,<br>
+`fluent-support/app/Services/Integrations/FluentForm/FeedIntegration.php`
 </div>
 </explain-block>

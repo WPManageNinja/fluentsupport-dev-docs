@@ -24,6 +24,7 @@ Each notification is identified by an `event_type` slug. The table below lists a
 | `ticket_reassigned` | `ticket_activity` | A ticket is reassigned to a different agent |
 | `customer_replied` | `ticket_activity` | A customer adds a reply to a ticket |
 | `agent_replied` | `ticket_activity` | Another agent replies on a ticket assigned to the recipient |
+| `replied_as_agent` | `ticket_activity` | Another agent sends a reply in the recipient's name (since 2.5.3) |
 | `ticket_closed` | `ticket_activity` | A ticket is closed |
 | `ticket_reopened` | `ticket_activity` | A ticket is reopened |
 | `agent_mentioned` | `mentions` | An agent is @mentioned in a reply or internal note |
@@ -63,11 +64,11 @@ $notification = NotificationService::notify(
 
 **Important notes:**
 
-- `notify()` returns `null` and does nothing if Internal Notifications is disabled in Global Settings, if that event is turned off in the notification settings, or if the recipients list is empty after filtering. `agent_mentioned` has no setting and cannot be turned off on its own.
+- `notify()` returns `null` and does nothing if Internal Notifications is disabled in Global Settings, if that event is turned off in the notification settings, or if the recipients list is empty after filtering. `agent_mentioned` and `replied_as_agent` have no setting and cannot be turned off on their own.
 - Self-notifications are suppressed by default: the `actor_id` is removed from the recipients unless the **Allow Self Notifications** setting is enabled.
 - Recipients must be agent IDs from `fs_persons.id`, not WordPress user IDs. Duplicates and empty values are removed.
 - Notifications are always stored for the `web` channel; there is no channel argument.
-- Use one of the eight built-in event types. The type is not validated: an unknown value is stored with no category (and raises an undefined-index PHP notice), so it won't show under any category filter.
+- Use one of the nine built-in event types. The type is not validated: an unknown value is stored with no category (and raises an undefined-index PHP notice), so it won't show under any category filter.
 
 ### Reading Notifications
 
@@ -98,9 +99,9 @@ add_action('fluent_support/response_added_by_customer', function ($response, $ti
 }, 20, 3);
 
 // Run when a ticket is closed
-add_action('fluent_support/ticket_closed', function ($ticket, $person) {
-    // your custom logic here
-}, 20, 2);
+add_action('fluent_support/ticket_closed', function ($ticket, $person, $sender = null) {
+    // $sender (since 2.5.3) is who really closed it, when a reply was sent as another agent
+}, 20, 3);
 ```
 
 For the full list of available action hooks see the [Action Hooks reference](/hooks/actions/).

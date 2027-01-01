@@ -355,6 +355,8 @@ This filter is located in <br>
 <div class="fs-docs-content">
 This filter hook allows you to retrieve and modify signup validation rules data.
 
+**Since 2.5.2:** a length limit for `first_name` and `last_name` is added after this filter, so it stays even if you replace those rules. Change it with [`fluent_support/signup_first_name_max_length`](#fluent_support_signup_first_name_max_length).
+
 **Parameters**
 
 - '$rules' (array) signup validation rules data
@@ -712,5 +714,95 @@ add_filter('fluent_support/use_fluent_auth_forms', '__return_false');
 
 This filter is located in <br>
 `fluent-support/app/Modules/Auth/FluentAuthBridge.php`
+</div>
+</explain-block>
+
+<explain-block title="fluent_support_require_email_verification">
+<hr>
+<div class="fs-docs-content">
+This filter hook allows you to turn off the email check that a WordPress account must pass before the Customer Portal opens (since 2.5.2). By default a new account, or one whose email changed without proof, sees a "verify your email" screen until it proves it owns the inbox. Support agents are not affected.
+
+Returning `false` restores the behavior before 2.5.2: no verify screen, and a new account takes over the unlinked customer records on its email at registration.
+
+**Warning:** on a site where a registration form logs users in without checking their email (WooCommerce account creation and many signup forms), `false` lets anyone who registers with a customer's email read that customer's tickets. If only your own form checks the inbox, use [`fluent_support/registration_email_verified`](#fluent_support_registration_email_verified) instead.
+
+**Parameters**
+
+- '$required' (boolean) Whether accounts must verify their email. Default `true`
+
+**Usage**
+
+```php
+add_filter('fluent_support/require_email_verification', '__return_false');
+```
+
+**Reference**
+
+`apply_filters('fluent_support/require_email_verification', true)`
+
+This filter is located in <br>
+`fluent-support/app/Services/EmailClaimService.php`
+</div>
+</explain-block>
+
+<explain-block title="fluent_support_registration_email_verified">
+<hr>
+<div class="fs-docs-content">
+This filter hook allows you to tell Fluent Support whether the registration that is running proved that the new user owns their email address (since 2.5.2). When `true`, the account takes over the unlinked customer records on that address at once. When `false`, the Customer Portal stays closed until the user verifies the email.
+
+Return `true` only when your registration form checked the inbox, for example with an emailed code or link. A form that logs the user in right after registration without such a check must return `false`.
+
+It does not run when [`fluent_support/require_email_verification`](#fluent_support_require_email_verification) returns `false`.
+
+**Parameters**
+
+- '$proven' (boolean) `true` when Fluent Support recognized the registration as proven, i.e. '$source' is not empty
+- '$user' (object) The `WP_User` that was just registered
+- '$source' (string) What proved it: `portal_signup` (Customer Portal signup code), `fluent_auth` (FluentAuth signup code), `user_manager` (created by a logged-in user who can create users), `cli` (WP-CLI) or an empty string
+
+**Usage**
+
+```php
+add_filter('fluent_support/registration_email_verified', function ($proven, $user, $source) {
+    // my_form_verified_email() is your own check that an emailed code was entered
+    if (!$proven && my_form_verified_email($user->user_email)) {
+        return true;
+    }
+    return $proven;
+}, 10, 3);
+```
+
+**Reference**
+
+`apply_filters('fluent_support/registration_email_verified', (bool) $source, $user, $source)`
+
+This filter is located in <br>
+`fluent-support/app/Services/EmailClaimService.php`
+</div>
+</explain-block>
+
+<explain-block title="fluent_support_signup_first_name_max_length">
+<hr>
+<div class="fs-docs-content">
+This filter hook allows you to change how many characters a visitor may use for their name on the Customer Portal signup form (since 2.5.2). Despite its name, the limit applies to both the first and the last name.
+
+**Parameters**
+
+- '$maxLength' (integer) Characters allowed. Default `60`
+
+**Usage**
+
+```php
+add_filter('fluent_support/signup_first_name_max_length', function ($maxLength) {
+    return 100;
+}, 10, 1);
+```
+
+**Reference**
+
+`apply_filters('fluent_support/signup_first_name_max_length', 60)`
+
+This filter is located in <br>
+`fluent-support/app/Modules/Auth/AuthController.php`
 </div>
 </explain-block>

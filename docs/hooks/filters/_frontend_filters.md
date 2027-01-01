@@ -249,7 +249,7 @@ This filter is located in <br>
 <div class="fs-docs-content">
 This filter hook allows you to turn off the support email claim feature. When a signed-in customer's WordPress account email differs from the email on their support record, the Customer Portal offers to move the support record to the account email. Fluent Support mails a confirmation link to the new address, and the link only works for the signed-in account that asked for it.
 
-Returning `false` hides the portal prompt and makes existing confirmation links resolve as disabled.
+Returning `false` hides the portal prompt and makes existing confirmation links resolve as disabled. Since 2.5.2, an account whose email is waiting for [verification](#fluent_support_require_email_verification) can still confirm it by link.
 
 **Parameters**
 
@@ -273,20 +273,22 @@ This filter is located in <br>
 <explain-block title="fluent_support_link_customer_on_user_register">
 <hr>
 <div class="fs-docs-content">
-This filter hook allows you to control whether a newly registered WordPress account takes over existing unlinked customer records with the same email. By default, on `user_register` Fluent Support links every customer record that has the new user's email and no WordPress user yet, so the new account sees the tickets that address already opened.
+This filter hook allows you to control whether a newly registered WordPress account takes over existing unlinked customer records with the same email. Linking gives the new account the tickets that address already opened.
 
-This is safe on a default WordPress install because the credentials are mailed to that inbox. Sites that let visitors register with a password they choose, without confirming the email, may want to turn it off.
+**Since 2.5.2** the records are linked at registration only when the registration proved the email address (see [`fluent_support/registration_email_verified`](#fluent_support_registration_email_verified)), or when [`fluent_support/require_email_verification`](#fluent_support_require_email_verification) returns `false`. Otherwise they are linked later, once the user verifies the email. Earlier versions linked them on every registration.
+
+Returning `false` only stops the linking at registration. Later proof of the email, such as the portal's confirmation link or a password reset, still links the records. To mark your own registration form as proof, use `fluent_support/registration_email_verified` instead.
 
 **Parameters**
 
-- '$shouldLink' (boolean) Whether to link matching unclaimed customer records. Default `true`
+- '$shouldLink' (boolean) Whether matching unclaimed customer records may be linked at registration. Default `true`
 - '$user' (object) The `WP_User` that was just registered
 
 **Usage**
 
 ```php
 add_filter('fluent_support/link_customer_on_user_register', function ($shouldLink, $user) {
-    // Don't link accounts created through a custom signup form
+    // Don't link at registration for accounts created through a custom signup form
     if (get_user_meta($user->ID, 'created_via_custom_signup', true)) {
         return false;
     }

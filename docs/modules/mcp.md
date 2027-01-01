@@ -49,7 +49,7 @@ Every tool is a WordPress ability named `fluent-support/{tool}`. AI clients shou
 | Tool | Description |
 |------|-------------|
 | `list-tickets` | List and filter tickets (status, agent, product, mailbox, priority, tags, waiting on, dates, search), with cursor paging |
-| `get-ticket` | Get a ticket with its conversation, customer history, custom fields and integration data |
+| `get-ticket` | Get a ticket with its conversation, customer history, custom fields and integration data. `reply_as_agent_id` (since 2.5.3) previews the reply email with that agent's signature and From name |
 | `create-ticket` | Create a ticket on behalf of a customer; creates the customer if the email is new |
 | `update-ticket` | Change title, priority, status, product, mailbox or assigned agent |
 | `close-ticket` | Close a ticket, optionally with a final reply and an internal note |
@@ -62,7 +62,7 @@ Every tool is a WordPress ability named `fluent-support/{tool}`. AI clients shou
 
 | Tool | Description |
 |------|-------------|
-| `reply-to-ticket` | Send a customer-visible reply, or save it as a draft with `draft=true` |
+| `reply-to-ticket` | Send a customer-visible reply, or save it as a draft with `draft=true`. `reply_as_agent_id` (since 2.5.3) sends it in another agent's name; not allowed with `draft` |
 | `add-internal-note` | Add an agent-only note; `@[agent_id:Name]` mentions notify an agent |
 | `update-response` | Replace the text of your own draft reply or internal note |
 | `delete-response` | Delete your own draft reply or internal note |
@@ -105,8 +105,12 @@ All MCP tool calls run in the context of the authenticated WordPress user. The t
 - Each ability requires the matching Fluent Support permission, listed in `AbilityGuard` (for example `fst_view_tickets` to read tickets, `fst_sensitive_data` for customer tools, `fst_view_all_reports` for `get-support-insights`)
 - Mailbox restrictions and ticket visibility: agents restricted to specific mailboxes, or to their own tickets, cannot read or write other tickets
 - Assignment permission: reassigning tickets via `update-ticket` requires the `fst_assign_agents` capability
+- Replying as another agent (`reply_as_agent_id`) requires `fst_reply_as_agent`, `fst_manage_other_tickets` and `fst_assign_agents`, and that agent must be able to reply on the ticket. In `get-ticket` such a reply carries `sent_by` with the real sender. See [Reply as Another Agent](/modules/reply-as-agent)
+- Since 2.5.3, a ticket the agent cannot access answers `not_found`, the same as a missing ticket, so ticket IDs cannot be probed. Earlier versions answered `forbidden`
+- Since 2.5.3, people in ticket lists, and the agent of a ticket, have an `email` only for an agent with `fst_sensitive_data`. A single-ticket result, such as `get-ticket`, always includes the customer's email. The response schema version is `4`
+- Since 2.5.3, `split-ticket` accepts a `customer_id` outside the ticket only when the agent has access to that customer
 - `update-response` and `delete-response` only change the agent's own drafts and notes
-- `merge-tickets` requires Fluent Support Pro and `fst_merge_tickets`; `split-ticket` requires Fluent Support Pro and `fst_split_ticket`
+- `merge-tickets` requires Fluent Support Pro, `fst_merge_tickets` and, since 2.5.3, the ticket screen's manage permissions; `split-ticket` requires Fluent Support Pro and `fst_split_ticket`
 
 ## Extension Points
 
@@ -122,6 +126,7 @@ All MCP tool calls run in the context of the authenticated WordPress user. The t
 - [`fluent_support/mcp_server_route`](/hooks/filters/#fluent_support_mcp_server_route) — change the MCP endpoint route segment
 - [`fluent_support/mcp_ability_names`](/hooks/filters/#fluent_support_mcp_ability_names) — add or remove WordPress Abilities API capability names used for MCP authentication
 - [`fluent_support/mcp_ai_guidelines`](/hooks/filters/#fluent_support_mcp_ai_guidelines) — modify the AI system guidelines returned in `get-support-context`
+- [`fluent_support/mcp_single_result_copy`](/hooks/filters/#fluent_support_mcp_single_result_copy) — send each tool result once (default) or with the extra `structuredContent` copy
 - [`fluent_support/mcp_is_local_dev`](/hooks/filters/#fluent_support_mcp_is_local_dev) — override whether the site is treated as a local/self-signed dev environment
 
 ## Key Files

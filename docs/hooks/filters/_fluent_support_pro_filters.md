@@ -329,7 +329,7 @@ add_filter('fluent_support/render_custom_field_options_' . $fieldType['type'], f
 
 
 This filter is located in <br>
-`fluent-support-pro/app/Services/CustomFieldsService.php`
+`fluent-support-pro/app/Modules/CustomFields/CustomFields.php`
 </div>
 </explain-block>
 
@@ -530,7 +530,7 @@ add_filter('fluent_support/workflow_ticket_created_supported_conditions', functi
 <b>`$supportedConditions` is used here as an illustrative variable to represent the raw array value found in the main filter, demonstrating the ticket created supported conditions data.</b>
 
 This filter is located in <br>
-`fluent-support-pro/app/Services/Workflow/WorkflowHelper.php`
+`fluent-support-pro/app/Modules/Workflows/Triggers/BaseTrigger.php`
 </div>
 </explain-block>
 
@@ -559,7 +559,7 @@ add_filter('fluent_support/workflow_response_added_by_customer_supported_conditi
 <b>`$supportedConditions` is used here as an illustrative variable to represent the raw array value found in the main filter, demonstrating the response added by customer supported conditions data.</b>
 
 This filter is located in <br>
-`fluent-support-pro/app/Services/Workflow/WorkflowHelper.php`
+`fluent-support-pro/app/Modules/Workflows/Triggers/BaseTrigger.php`
 </div>
 </explain-block>
 
@@ -588,7 +588,7 @@ add_filter('fluent_support/workflow_ticket_closed_supported_conditions', functio
 <b>`$supportedConditions` is used here as an illustrative variable to represent the raw array value found in the main filter, demonstrating the ticket closed supported conditions data.</b>
 
 This filter is located in <br>
-`fluent-support-pro/app/Services/Workflow/WorkflowHelper.php`
+`fluent-support-pro/app/Modules/Workflows/Triggers/BaseTrigger.php`
 </div>
 </explain-block>
 
@@ -615,7 +615,7 @@ add_filter('fluent_support/workflow_ticket_reopen_supported_conditions', functio
 `apply_filters('fluent_support/workflow_ticket_reopen_supported_conditions', $supportedConditions)`
 
 This filter is located in <br>
-`fluent-support-pro/app/Services/Workflow/WorkflowHelper.php`
+`fluent-support-pro/app/Modules/Workflows/Triggers/BaseTrigger.php`
 </div>
 </explain-block>
 
@@ -642,7 +642,7 @@ add_filter('fluent_support/workflow_response_added_by_agent_supported_conditions
 `apply_filters('fluent_support/workflow_response_added_by_agent_supported_conditions', $supportedConditions)`
 
 This filter is located in <br>
-`fluent-support-pro/app/Services/Workflow/WorkflowHelper.php`
+`fluent-support-pro/app/Modules/Workflows/Triggers/BaseTrigger.php`
 </div>
 </explain-block>
 
@@ -669,7 +669,7 @@ add_filter('fluent_support/workflow_agent_assigned_to_ticket_supported_condition
 `apply_filters('fluent_support/workflow_agent_assigned_to_ticket_supported_conditions', $supportedConditions)`
 
 This filter is located in <br>
-`fluent-support-pro/app/Services/Workflow/WorkflowHelper.php`
+`fluent-support-pro/app/Modules/Workflows/Triggers/BaseTrigger.php`
 </div>
 </explain-block>
 
@@ -696,7 +696,7 @@ add_filter('fluent_support/workflow_agent_feedback_received_supported_conditions
 `apply_filters('fluent_support/workflow_agent_feedback_received_supported_conditions', $supportedConditions)`
 
 This filter is located in <br>
-`fluent-support-pro/app/Services/Workflow/WorkflowHelper.php`
+`fluent-support-pro/app/Modules/Workflows/Triggers/BaseTrigger.php`
 </div>
 </explain-block>
 
